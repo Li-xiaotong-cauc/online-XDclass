@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="net.xdclass.online_xdclass.repository.mapper.CommentMapper">
+
+
+    <select id="findCommentById" resultType="Comment">
+
+        SELECT * FROM `video_comment` WHERE `id` = #{comment_id}
+
+    </select>
+
+
+    <insert id="save" keyProperty="id" keyColumn="id" useGeneratedKeys="true">
+
+        INSERT INTO `video_comment` (video_id,user_id,root_id,parent_id,reply_to_uid,content,
+                                     likes,status,create_time,update_time)
+        VALUES (#{videoId,jdbcType=INTEGER},#{userId,jdbcType=INTEGER},#{rootId,jdbcType=INTEGER},
+                #{parentId,jdbcType=BIGINT},#{replyToUid,jdbcType=INTEGER},#{content,jdbcType=VARCHAR},
+                #{likes,jdbcType=INTEGER},#{status,jdbcType=INTEGER},#{createTime,jdbcType=TIMESTAMP},
+                #{updateTime,jdbcType=TIMESTAMP})
+
+    </insert>
+
+
+    <select id="queryOrderByTime" resultType="net.xdclass.online_xdclass.model.entity.Comment">
+        <bind name="plusOne_limit" value="page_size + 1"/>
+
+        SELECT * FROM `video_comment`
+         WHERE `video_id` = #{video_id}
+            AND `root_id` = #{root_id}
+            AND `status` = 0
+            <![CDATA[ AND id < #{cursor} ]]>
+         ORDER BY id DESC
+         LIMIT #{plusOne_limit}
+
+    </select>
+
+    <select id="queryOrderByHeat" resultType="net.xdclass.online_xdclass.model.entity.Comment">
+        <bind name="plusOne_limit" value="page_size + 1"/>
+
+        SELECT * FROM `video_comment`
+         WHERE `video_id` = #{video_id}
+            AND `root_id` = #{root_id}
+            AND `status` = 0
+        <if test="last_like != null and last_id != null">
+            AND (`likes`,`id`) &lt; (#{last_like},#{last_id})
+        </if>
+        ORDER BY `likes` DESC,`id` DESC
+        LIMIT #{plusOne_limit}
+
+    </select>
+
+
+    <select id="selectLikedIds" resultType="java.lang.Long">
+
+        SELECT `comment_id` FROM `comment_like`
+        WHERE `user_id` = #{user_id}
+            AND `status` = 1
+            AND `comment_id` IN
+            <foreach collection="comment_ids" item="id" open="(" separator="," close=")">
+                 #{id}
+            </foreach>
+
+    </select>
+
+
+    <insert id="toggleLike" parameterType="net.xdclass.online_xdclass.DO.CommentLikeDo">
+
+        INSERT INTO comment_like (user_id, comment_id, status)
+        VALUES (#{comment_like_do.userId}, #{comment_like_do.commentId}, #{comment_like_do.status})
+            ON DUPLICATE KEY UPDATE
+            status = #{comment_like_do.status}
+
+    </insert>
+
+    <update id="incrementLikes" parameterType="java.lang.Long">
+
+        UPDATE `video_comment` SET `likes` = `likes` + 1 WHERE `id` = #{comment_id}
+
+    </update>
+
+    <update id="decrementLikes" parameterType="java.lang.Long">
+
+        UPDATE `video_comment` SET `likes` = `likes` - 1 WHERE `id` = #{comment_id}
+
+    </update>
+
+
+
+</mapper>

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="net.xdclass.online_xdclass.repository.mapper.VideoMapper">
+
+    <select id="listVideo" resultType="net.xdclass.online_xdclass.model.entity.Video">
+        select * from `video`
+    </select>
+
+    <select id="selectVideoPage" resultType="VideoCourseES">
+        SELECT id, title, cover_img as coverImg, price, point
+        FROM video
+        WHERE id > #{last_id}
+        ORDER BY id ASC
+            LIMIT #{page_size}
+    </select>
+
+    <select id="videoBanner" resultType="net.xdclass.online_xdclass.model.entity.VideoBanner">
+        select * from `video_banner` order by weight desc
+    </select>
+
+    <select id="findVideoById" resultType="Video">
+        select * from `video` where id = #{video_id}
+    </select>
+
+    <resultMap id="videoDetailResultMap" type="Video">
+
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="video_title" jdbcType="VARCHAR" property="title"/>
+        <result column="summary" jdbcType="VARCHAR" property="summary"/>
+        <result column="cover_img" jdbcType="VARCHAR" property="coverImg"/>
+        <result column="price" jdbcType="INTEGER" property="price"/>
+        <result column="point" jdbcType="DOUBLE" property="point"/>
+        <result column="video_create_time" jdbcType="TIMESTAMP" property="createTime"/>
+
+        <collection property="chapterList" ofType="Chapter">
+
+            <id column="chapter_id" jdbcType="INTEGER" property="id"/>
+            <result column="chapter_title" jdbcType="VARCHAR" property="title"/>
+            <result column="chapter_ordered" jdbcType="INTEGER" property="ordered"/>
+            <result column="chapter_video_id" jdbcType="INTEGER" property="videoId"/>
+            <result column="chapter_create_time" jdbcType="TIMESTAMP" property="createTime"/>
+
+            <collection property="episodeList" ofType="Episode">
+
+                <id column="episode_id" jdbcType="INTEGER" property="id"/>
+                <result column="episode_title" jdbcType="VARCHAR" property="title"/>
+                <result column="num" jdbcType="INTEGER" property="num"/>
+                <result column="episode_ordered" jdbcType="INTEGER" property="ordered"/>
+                <result column="play_url" jdbcType="VARCHAR" property="playUrl"/>
+                <result column="episode_chapter_id" jdbcType="INTEGER" property="chapterId"/>
+                <result column="free" jdbcType="INTEGER" property="free"/>
+                <result column="episode_video_id" jdbcType="INTEGER" property="videoId"/>
+                <result column="episode_create_time" jdbcType="TIMESTAMP" property="createTime"/>
+
+            </collection>
+
+        </collection>
+
+    </resultMap>
+
+    <select id="findVideoDetail" resultType="net.xdclass.online_xdclass.model.entity.Video" resultMap="videoDetailResultMap">
+
+        select
+            v.id,
+            v.title AS video_title,
+            v.summary,
+            v.cover_img,
+            v.price,
+            v.point,
+            v.create_time AS video_create_time,
+            c.id AS chapter_id,
+            c.title AS chapter_title,
+            c.ordered AS chapter_ordered,
+            c.video_id As chapter_video_id,
+            c.create_time AS chapter_create_time,
+            e.id AS episode_id,
+            e.title AS episode_title,
+            e.num,
+            e.ordered AS episode_ordered,
+            e.play_url,
+            e.chapter_id AS episode_chapter_id,
+            e.free,
+            e.video_id AS episode_video_id,
+            e.create_time AS episode_create_time
+
+        from video v left join chapter c on v.id = c.video_id
+                     left join episode e on c.id  = e.chapter_id
+        where v.id = #{video_id}
+
+    </select>
+
+
+    <select id="selectIdsBatch" resultType="Integer">
+        SELECT id FROM `video` WHERE id > #{last_id} ORDER BY id ASC LIMIT #{batch_size}
+    </select>
+
+</mapper>
